@@ -1,4 +1,4 @@
-import { dateLabel, totals, ordinal } from './model.js';
+import { dateLabel, ordinal, totals } from './model.js';
 
 export function parseContacts(csv, existing, parser) {
 	const { data, errors } = parser.parse(csv, {

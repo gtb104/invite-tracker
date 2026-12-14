@@ -1,14 +1,14 @@
-import { calendar, download, loadScript, parseContacts, exportPdf } from './files.js';
 import * as store from './data.js';
+import { calendar, download, exportPdf, loadScript, parseContacts } from './files.js';
 import {
 	dateLabel,
-	timeLabel,
-	totals,
+	deadlineInstant,
 	emailDraft,
 	invitationLink,
 	ordinal,
+	timeLabel,
+	totals,
 	zoneLabel,
-	deadlineInstant,
 } from './model.js';
 const app = document.querySelector('#app');
 const esc = (s) =>
@@ -218,10 +218,6 @@ async function guest(eid, token) {
 									</div>
 									<label class="notes-label">
 										Dietary restrictions or anything else?
-										<span class="hint">
-											Optional · Let us know about allergies or anything that will help us welcome
-											your family.
-										</span>
 										<textarea
 											name="notes"
 											rows="4"
@@ -550,7 +546,6 @@ async function host() {
 								<input
 									name="name"
 									autocomplete="name"
-									placeholder="Sarah & family"
 									required
 									maxlength="120"
 								/>
@@ -561,7 +556,6 @@ async function host() {
 									name="email"
 									type="email"
 									autocomplete="email"
-									placeholder="sarah@example.com"
 									required
 									maxlength="254"
 								/>

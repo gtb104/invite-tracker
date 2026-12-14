@@ -1,6 +1,6 @@
-import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import http from 'node:http';
+import { extname, resolve } from 'node:path';
 const root = process.cwd();
 const types = {
 	'.html': 'text/html',

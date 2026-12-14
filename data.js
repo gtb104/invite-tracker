@@ -1,5 +1,5 @@
 import { firebaseConfig } from './firebase-config.js';
-import { sampleEvent, invitationDetails, validateResponse } from './model.js';
+import { invitationDetails, sampleEvent, validateResponse } from './model.js';
 export const demo = !firebaseConfig;
 let db, auth, fs, au;
 let memory;

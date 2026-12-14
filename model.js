@@ -70,7 +70,7 @@ export function emailDraft(event, invite, base) {
 
 Please join us to celebrate ${event.title}! Your family is warmly invited.
 
-${dateLabel(event.date)} · ${timeLabel(event.start)}–${timeLabel(event.end)} (Eastern time)
+${dateLabel(event.date)} · ${timeLabel(event.start)} – ${timeLabel(event.end)} (Eastern time)
 ${event.venue}
 ${event.address}
 

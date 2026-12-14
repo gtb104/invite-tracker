@@ -1,14 +1,14 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import {
-	sampleEvent,
-	invitationDetails,
-	validateResponse,
-	totals,
-	emailDraft,
-	invitationLink,
 	deadlineInstant,
+	emailDraft,
+	invitationDetails,
+	invitationLink,
 	ordinal,
+	sampleEvent,
+	totals,
+	validateResponse,
 } from '../model.js';
 
 test('RSVP requires a real headcount and bounded integer counts', () => {
@@ -62,7 +62,7 @@ test('email draft contains exact party details and family link', () => {
 		'https://example.github.io/invite-tracker/',
 	);
 	assert.match(d.body, /June 15, 2030/);
-	assert.match(d.body, /2 PM–4 PM/);
+	assert.match(d.body, /2 PM – 4 PM/);
 	assert.match(d.body, /June 1, 2030/);
 	assert.match(d.body, /Example Park/);
 	assert.match(d.body, /#invite\/sample-event\/secret/);
