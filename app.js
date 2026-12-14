@@ -473,7 +473,7 @@ async function host() {
 					<p>${esc(e.title)} · ${dateLabel(e.date)}</p>
 				</div>
 				<div class="header-actions">
-					<button id="import" class="secondary">Import CSV</button>
+					<button id="import" class="secondary">Import Contacts</button>
 					<button id="manage" class="secondary" ${contacts.length ? '' : 'disabled'}>
 						Manage contacts
 					</button>

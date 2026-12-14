@@ -104,7 +104,7 @@ backend in the unconfigured demo.
 
 ## Contact import, attendance and calendars
 
-**Import CSV** previews a UTF-8 comma-separated file with Name and Email headers.
+**Import Contacts** previews a UTF-8 comma-separated file with Name and Email headers.
 Existing and repeated emails are skipped without regard to case. Import up to 400 new contacts
 per file (2 MB). Use the saved family selector to invite them to an event.
 
