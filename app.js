@@ -195,6 +195,7 @@ async function guest(eid, token) {
 											Adults
 											<input
 												type="number"
+												inputmode="numeric"
 												name="adults"
 												min="0"
 												max="10"
@@ -207,6 +208,7 @@ async function guest(eid, token) {
 											Children
 											<input
 												type="number"
+												inputmode="numeric"
 												name="children"
 												min="0"
 												max="10"
