@@ -862,3 +862,11 @@ dialog form {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+
+#calendar { margin-top: 1rem; }
+.report-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+.report-actions .hint {margin:0;}
+.csv-preview {overflow:auto; max-height:30vh; overflow-wrap:anywhere; font-size:.9rem;}
+.csv-preview > div {padding:.5rem 0;border-bottom:1px solid var(--line);}
+.header-actions {justify-content:flex-end;}
+@media(max-width:900px){.header-actions {flex-direction:row;justify-content:flex-start;}}

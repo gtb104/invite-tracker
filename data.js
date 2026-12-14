@@ -250,3 +250,26 @@ export async function updateContact(id, name, email) {
 	);
 	await batch.commit();
 }
+
+export async function responses(eventId) {
+	if (demo) return read().invites[eventId] || [];
+	const result = await fs.getDocsFromServer(fs.collection(db,'events',eventId,'invites'));
+	return result.docs.map(doc=>doc.data());
+}
+
+export async function importContacts(rows) {
+	const current = demo ? read().contacts : (await fs.getDocsFromServer(fs.collection(db,'contacts'))).docs.map(doc=>doc.data());
+	const existing = new Set(current.map(c=>c.email.trim().toLowerCase()));
+	if (rows.some(c=>existing.has(c.email.toLowerCase())))
+		throw Error('Contacts changed since preview. Reopen the import to check duplicates.');
+	const additions = rows.map(({name,email})=>({id:token(),name,email}));
+	if (demo) {
+		const state=read();
+		state.contacts.push(...additions);
+		write(state);
+		return;
+	}
+	const batch=fs.writeBatch(db);
+	for (const c of additions) batch.set(fs.doc(db,'contacts',c.id),c);
+	await batch.commit();
+}

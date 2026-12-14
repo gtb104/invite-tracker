@@ -5,9 +5,10 @@ shared data and Firebase Authentication protects the host dashboard.
 
 ## Run locally
 
-Requires Node 24+. No package installation or build required.
+Requires Node 24+. Install locked dependencies before the first run.
 
 ```sh
+npm ci --ignore-scripts
 npm run dev
 ```
 
@@ -52,7 +53,7 @@ https://firebase.google.com/docs/firestore/security/rules-fields
 
 Create a public GitHub repository, connect it as the Git remote, and push the project to its `main`
 branch. In repository Settings → Pages → Build and deployment, select **GitHub Actions**. The
-included workflow checks the code and publishes only the six website files. The site supports
+included workflow checks the code and publishes the static site and browser libraries. The site supports
 repository subpaths, so no base-path edits are needed.
 
 Connect Firebase and publish its rules before distributing live links. With `firebaseConfig = null`,
@@ -93,11 +94,23 @@ prepared email copying, sent tracking, status filters, totals, notes, event crea
 reuse. Use **Remove invitation** to revoke one event link and delete that RSVP and notes. The saved
 contact can be invited again with a new link. **Manage contacts** includes families without
 invitations. Editing a name updates linked greetings across events. Deleting a contact removes its
-address book entry and leaves existing invitation names, links and RSVPs intact. Automatic email
-sending and CSV import are not included. Existing event details can be edited in Firestore Console
+address book entry and leaves existing invitation names, links and RSVPs intact. Automatic email sending is not included. Existing event details can be edited in Firestore Console
 for now.
 
 Automated tests cover response validation, totals, production URL paths, email details, ordinal
 dates, and Eastern deadline conversion. Firebase permissions and authentication require validation
 against your configured project before launch; they have not been exercised against a live Firebase
 backend in the unconfigured demo.
+
+## Contact import, attendance and calendars
+
+**Import CSV** previews a UTF-8 comma-separated file with Name and Email headers.
+Existing and repeated emails are skipped without regard to case. Import up to 400 new contacts
+per file (2 MB). Use the saved family selector to invite them to an event.
+
+**Export attendance PDF** fetches fresh responses for the selected celebration, regardless of
+dashboard filters. It includes all free-text notes from attending families, so review before sharing.
+The file is generated locally in the browser.
+
+**Add to calendar** downloads an iCalendar file after acceptance. Times use the event's Eastern
+time zone. The file contains the event and location, without personal RSVP links or guest notes.

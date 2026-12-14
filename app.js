@@ -1,3 +1,4 @@
+import { calendar, download, loadScript, parseContacts, exportPdf } from './files.js';
 import * as store from './data.js';
 import {
 	dateLabel,
@@ -248,6 +249,9 @@ async function guest(eid, token) {
 									? 'Your family is on the guest list. We can’t wait to celebrate!'
 									: 'Your response has been saved. Thank you for letting us know.'}
 							</div>
+							<button id="calendar" class="secondary" ${i.status !== 'accepted' ? 'hidden' : ''}>
+								Add to calendar
+							</button>
 						`
 					: /* HTML */ `
 							<p>Your family’s personal email invitation contains the link to RSVP.</p>
@@ -261,6 +265,10 @@ async function guest(eid, token) {
 		$('#rsvp').scrollIntoView({ behavior: 'smooth' });
 	};
 	if (i) {
+		const calendarButton = $('#calendar');
+		calendarButton.onclick = () => action(calendarButton, () => {
+			download('celebration.ics', new Blob([calendar(e, eid)], {type:'text/calendar;charset=utf-8'}));
+		});
 		const form = $('#rsvp-form');
 		function counts() {
 			const declined = form.status.value === 'declined';
@@ -283,6 +291,7 @@ async function guest(eid, token) {
 					children: declined ? 0 : Number(form.children.value),
 					notes: form.notes.value.trim(),
 				});
+				calendarButton.hidden = declined;
 				$('#confirmation').hidden = false;
 				$('#confirmation').textContent = store.demo
 					? 'Demo response saved in this browser only.'
@@ -464,6 +473,7 @@ async function host() {
 					<p>${esc(e.title)} · ${dateLabel(e.date)}</p>
 				</div>
 				<div class="header-actions">
+					<button id="import" class="secondary">Import CSV</button>
 					<button id="manage" class="secondary" ${contacts.length ? '' : 'disabled'}>
 						Manage contacts
 					</button>
@@ -488,6 +498,10 @@ async function host() {
 				</label>
 				<button id="new-event" class="secondary">New celebration</button>
 				<a class="text-link" href="#event/${esc(e.id)}">Preview invitation</a>
+			</div>
+			<div class="report-actions">
+				<button class="secondary" id="pdf">Export attendance PDF</button>
+				<span class="hint">Includes confirmed headcounts and all notes from attending families.</span>
 			</div>
 			<div class="stats">
 				<div>
@@ -579,6 +593,11 @@ async function host() {
 			</div>
 		</section>
 	`;
+	$('#import').onclick = () => importDialog(contacts);
+	$('#pdf').onclick = (event) => action(event.currentTarget, async () => {
+		event.currentTarget.textContent = 'Preparing PDF…';
+		await exportPdf(e, await store.responses(e.id));
+	});
 	$('#manage').onclick = () => editContacts(contacts);
 	function list() {
 		const filter = $('#filter').value;
@@ -967,5 +986,57 @@ function editContacts(contacts, selectedId) {
 			},
 			true,
 		);
+	};
+}
+
+function importDialog(contacts) {
+	let preview;
+	const dialog = managementDialog(
+		'Import contacts',
+		/* HTML */ `
+			<p>Choose a CSV with Name and Email columns. Contacts are saved for reuse without creating invitations.</p>
+			<button type="button" class="text-button" id="template">Download CSV template</button>
+			<label>Contact file<input type="file" accept=".csv,text/csv" required /></label>
+			<div role="status" id="import-summary"></div>
+			<div class="csv-preview"></div>
+		`,
+		'Import contacts',
+		async () => {
+			if (!preview?.contacts.length) throw Error('Choose a CSV with new contacts.');
+			await store.importContacts(preview.contacts);
+			toast('Saved ' + preview.contacts.length + ' new contacts.');
+		},
+	);
+	const file = dialog.querySelector('input');
+	const submit = dialog.querySelector('[type=submit]');
+	const summary = dialog.querySelector('#import-summary');
+	const rows = dialog.querySelector('.csv-preview');
+	submit.disabled = true;
+	dialog.querySelector('#template').onclick = () => {
+		download('contacts.csv', new Blob(['Name,Email\r\n'], {type:'text/csv'}));
+	};
+	file.onchange = async () => {
+		const selected = file.files[0];
+		preview = null;
+		rows.replaceChildren();
+		summary.textContent = '';
+		submit.disabled = true;
+		if (!selected) return;
+		try {
+			if (selected.size > 2000000) throw Error('Please choose a CSV smaller than 2 MB.');
+			await loadScript('./node_modules/papaparse/papaparse.min.js');
+			const csv = await selected.text();
+			if (selected !== file.files[0]) return;
+			preview = parseContacts(csv,contacts,window.Papa);
+			const { contacts: additions, skipped } = preview;
+			summary.textContent = additions.length+' ready to import · '+skipped.length+' skipped';
+			rows.innerHTML = [
+				...skipped.map(reason => '<div class="error">'+esc(reason)+'</div>'),
+				...additions.map(c => '<div><strong>'+esc(c.name)+'</strong> · '+esc(c.email)+'</div>'),
+			].join('');
+			submit.disabled = !additions.length;
+		} catch (error) {
+			summary.textContent = error.message;
+		}
 	};
 }
