@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+
+	match /databases/{database}/documents {
+
+		function host() {
+			return request.auth != null && exists(/databases/$(database)/documents/hosts/$(request.auth.uid));
+		}
+
+		match /hosts/{uid} {
+			allow get: if request.auth != null && request.auth.uid == uid;
+			allow list, write: if false;
+		}
+
+		match /contacts/{id} {
+			allow read, write: if host();
+		}
+
+		match /events/{eventId} {
+			allow read, write: if host();
+
+			match /invites/{inviteId} {
+				// Possession of the cryptographically random invitation URL grants access to this family only.
+				// Email addresses live in the separate, host-only contacts collection.
+				allow get: if host() || (
+					inviteId.matches('^[0-9a-f]{48}$') &&
+					exists(/databases/$(database)/documents/events/$(eventId))
+				);
+				allow list, create, delete: if host();
+				allow update: if host() || (
+					inviteId.matches('^[0-9a-f]{48}$') &&
+					request.time < get(/databases/$(database)/documents/events/$(eventId)).data.closesAt &&
+					request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adults','children','notes','updatedAt']) &&
+					request.resource.data.status in ['accepted','declined'] &&
+					request.resource.data.adults is int &&
+					request.resource.data.adults >= 0 &&
+					request.resource.data.adults <= 10 &&
+					request.resource.data.children is int &&
+					request.resource.data.children >= 0 &&
+					request.resource.data.children <= 10 &&
+					request.resource.data.notes is string &&
+					request.resource.data.notes.size() <= 2000 &&
+					request.resource.data.updatedAt == request.time &&
+					((request.resource.data.status == 'accepted' && request.resource.data.adults + request.resource.data.children > 0) ||
+						(request.resource.data.status == 'declined' && request.resource.data.adults == 0 && request.resource.data.children == 0))
+				);
+			}
+		}
+	}
+}
