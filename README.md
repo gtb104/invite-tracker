@@ -10,7 +10,7 @@ celebrations. Each invitation has its own private link, RSVP, headcount, and not
 
 ## How the pieces fit together
 
-GitHub Pages serves the same HTML, CSS, and JavaScript to everyone. The browser reads the
+Vite builds the Svelte 5 and TypeScript app. GitHub Pages serves the same HTML, CSS, and JavaScript to everyone. The browser reads the
 part of the URL after `#` to decide what to display. It talks directly to Firebase, so there
 is no application server to run in production.
 
@@ -59,7 +59,7 @@ flowchart LR
 | `events/{eventId}/invites/{token}` | Family greeting, contact ID, event details, sent flag, response, counts, notes, and response timestamp. |
 
 [Firestore rules](firestore.rules) enforce access and validate guest writes. The
-[Firebase web configuration](firebase-config.js) identifies the project and is public.
+[Firebase web configuration](src/lib/firebase-config.ts) identifies the project and is public.
 
 - **Host access** depends on the existence of `hosts/{uid}`. Signing in alone is insufficient.
   Delete the host document to revoke access. Setting an `enabled` field to false has no effect.
@@ -96,17 +96,20 @@ All three file operations run in the browser.
 | File | Responsibility |
 | --- | --- |
 | [index.html](index.html) and [styles.css](styles.css) | Page shell, responsive layouts, and cake animation. |
-| [app.js](app.js) | Hash routing, invitation artwork, forms, dashboard, and dialogs. |
-| [data.js](data.js) | Firebase sign-in, Firestore reads and writes, and invitation synchronization. |
-| [model.js](model.js) | Guest-facing fields, RSVP validation, totals, email wording, links, and Eastern time calculations. |
-| [files.js](files.js) | CSV parsing with Papa Parse, PDF layout with pdfmake, and calendar generation. |
+| [App.svelte](src/App.svelte) and [routes.ts](src/lib/routes.ts) | Route changes, guest access and host previews. Existing emailed links keep their original hash format. |
+| [Guest.svelte](src/components/Guest.svelte) and [RSVPForm.svelte](src/components/RSVPForm.svelte) | Invitation card, RSVP updates and calendar downloads. |
+| [Host.svelte](src/components/Host.svelte) and [Dashboard.svelte](src/components/Dashboard.svelte) | Host access, event selection, family list and management dialogs. |
+| [types.ts](src/lib/types.ts) | Shared data shapes for events, families and responses. |
+| [data.ts](src/lib/data.ts) | Firebase sign-in, Firestore reads and writes, and invitation synchronization. |
+| [model.ts](src/lib/model.ts) | Guest-facing fields, RSVP validation, totals, email wording, links, and Eastern time calculations. |
+| [files.ts](src/lib/files.ts) | CSV parsing with Papa Parse, PDF layout with pdfmake, and calendar generation. |
 | [firestore.rules](firestore.rules) | Database permissions and server-side RSVP validation. Keep limits aligned with the form and model. |
 | [tests](tests) | Node tests for the model, contact parsing, report content, and calendar output. |
 
 ## Local development and deployment
 
-Use Node 24 to match GitHub Actions. Run `npm ci --ignore-scripts` after checkout or a lockfile
-change, then `npm run dev`. [server.mjs](server.mjs) serves the site at
+Use Node 24.12 or later in the Node 24 series to match the Firebase SDK requirements. Run `npm ci --ignore-scripts` after checkout or a lockfile
+change, then `npm run dev`. Vite serves the site at
 [127.0.0.1:5173](http://127.0.0.1:5173/). Run `npm run check` and `npm test` before pushing.
 
 **Localhost uses the same Firebase project as the live site.** Changes made through the
@@ -117,9 +120,9 @@ Keep real guest lists, invitation links, and party details out of the public rep
 The website and database rules have separate release paths.
 
 - **Website.** A push to `main` or a manual run starts the [Pages workflow](.github/workflows/pages.yml).
-  It installs locked dependencies, checks the code, runs tests, and copies the public files
-  into `_site`. It deploys the uploaded bundle by its artifact ID. Add new runtime files and
-  browser libraries to the workflow’s copy step or they will be missing on Pages.
+  It installs locked dependencies, runs Svelte and TypeScript checks and tests, then builds
+  and deploys `dist/`. [Vite](vite.config.ts) generates relative URLs so the app works under
+  `/invite-tracker/`. Run `npm run build` followed by `npm run preview` to inspect the build.
 - **Database rules.** Publish changes to [firestore.rules](firestore.rules) separately in
   [Firestore → Rules](https://console.firebase.google.com/project/invite-tracker-b5329/firestore/rules).
   Pushing to GitHub leaves the live rules unchanged.

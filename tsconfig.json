@@ -1,0 +1,12 @@
+{
+	"extends": "@tsconfig/svelte/tsconfig.json",
+	"compilerOptions": {
+		"target": "ES2022",
+		"types": ["vite/client"],
+		"allowImportingTsExtensions": true,
+		"allowJs": true,
+		"noEmit": true,
+		"noUnusedLocals": true
+	},
+	"include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts"]
+}

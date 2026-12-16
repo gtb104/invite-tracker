@@ -8,7 +8,7 @@ import {
 	ordinal,
 	totals,
 	validateResponse,
-} from '../model.js';
+} from '../src/lib/model.ts';
 import { sampleEvent } from './fixtures.mjs';
 
 test('RSVP requires a real headcount and bounded integer counts', () => {

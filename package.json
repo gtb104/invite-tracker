@@ -4,12 +4,27 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "node server.mjs",
+		"dev": "vite --host 127.0.0.1",
 		"test": "node --test tests/*.test.mjs",
-		"check": "node --check app.js && node --check data.js && node --check model.js && node --check files.js"
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"build": "vite build",
+		"preview": "vite preview"
 	},
 	"dependencies": {
+		"firebase": "13.4.0",
 		"papaparse": "5.5.3",
 		"pdfmake": "0.2.20"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@tsconfig/svelte": "^5.0.9",
+		"@types/papaparse": "^5.5.3",
+		"@types/pdfmake": "^0.2.13",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.61.1",
+		"svelte-check": "^4.8.1",
+		"typescript": "6.0.3",
+		"vite": "^8.4.4"
 	}
 }

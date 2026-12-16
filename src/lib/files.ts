@@ -1,7 +1,10 @@
-import { dateLabel, ordinal, totals } from './model.js';
+import type { Celebration, Details, Invitation, ContactInput } from './types.ts';
+import type Papa from 'papaparse';
+import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { dateLabel, ordinal, totals } from './model.ts';
 
-export function parseContacts(csv, existing, parser) {
-	const { data, errors } = parser.parse(csv, {
+export function parseContacts(csv: string, existing: ContactInput[], parser: typeof Papa) {
+	const { data, errors } = parser.parse<string[]>(csv, {
 		delimiter: ',',
 		skipEmptyLines: 'greedy',
 	});
@@ -39,7 +42,7 @@ export function parseContacts(csv, existing, parser) {
 	return { contacts, skipped };
 }
 
-function stamp(date) {
+function stamp(date: Date) {
 	return date
 		.toISOString()
 		.replace(/[-:]/g, '')
@@ -47,7 +50,7 @@ function stamp(date) {
 }
 
 // Resolve Eastern wall time independently of the guest's device time zone.
-function eventTime(date, time) {
+function eventTime(date: string, time: string) {
 	const local = Date.parse(date + 'T' + time + ':00Z');
 	const formatter = new Intl.DateTimeFormat('en-US', {
 		timeZone: 'America/New_York',
@@ -61,21 +64,21 @@ function eventTime(date, time) {
 	let instant = local;
 	for (let n = 0; n < 3; n++) {
 		const p = Object.fromEntries(formatter.formatToParts(instant).map((x) => [x.type, x.value]));
-		const delta = local - Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute);
+		const delta = local - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
 		if (!delta) return stamp(new Date(instant));
 		instant += delta;
 	}
 	throw Error('This time falls inside the daylight saving clock change.');
 }
 
-function calendarText(value) {
+function calendarText(value: string) {
 	return value
 		.replaceAll('\\', '\\\\')
 		.replace(/\r\n?|\n/g, '\\n')
 		.replace(/[,;]/g, '\\$&');
 }
 
-function fold(line) {
+function fold(line: string) {
 	const encoder = new TextEncoder();
 	let result = '',
 		bytes = 0;
@@ -91,7 +94,7 @@ function fold(line) {
 	return result;
 }
 
-export function calendar(event, eventId) {
+export function calendar(event: Details, eventId: string) {
 	return [
 		'BEGIN:VCALENDAR',
 		'VERSION:2.0',
@@ -111,7 +114,7 @@ export function calendar(event, eventId) {
 		.join('\r\n');
 }
 
-export function download(name, blob) {
+export function download(name: string, blob: Blob) {
 	const link = document.createElement('a');
 	link.href = URL.createObjectURL(blob);
 	link.download = name;
@@ -120,7 +123,7 @@ export function download(name, blob) {
 }
 
 // Keep each section with its family name even on a multi-page report.
-function noteSections(notes) {
+function noteSections(notes: string) {
 	const sections = [];
 	let section = '';
 	for (const word of notes.trim().split(/(\s)/u)) {
@@ -136,7 +139,7 @@ function noteSections(notes) {
 	return sections;
 }
 
-export function report(event, invitations) {
+export function report(event: Celebration, invitations: Invitation[]): TDocumentDefinitions {
 	const attending = invitations.filter((i) => i.status === 'accepted');
 	const counts = totals(attending);
 	const notes = attending
@@ -144,7 +147,7 @@ export function report(event, invitations) {
 		.sort((a, b) => a.name.localeCompare(b.name));
 	const blue = '#36525f';
 	const muted = '#526975';
-	const heading = (text) => ({
+	const heading = (text: string): Content => ({
 		text,
 		bold: true,
 		color: blue,
@@ -237,30 +240,13 @@ export function report(event, invitations) {
 	};
 }
 
-// The packaged browser builds expose globals and require classic script loading.
-const scripts = new Map();
-export function loadScript(path) {
-	if (!scripts.has(path)) {
-		scripts.set(
-			path,
-			new Promise((resolve, reject) => {
-				const script = document.createElement('script');
-				script.src = new URL(path, import.meta.url);
-				script.onload = () => resolve();
-				script.onerror = () => {
-					scripts.delete(path);
-					reject(Error('Could not load the file tools. Check your connection and try again.'));
-				};
-				document.head.append(script);
-			}),
-		);
-	}
-	return scripts.get(path);
-}
+export async function exportPdf(event: Celebration, invitations: Invitation[]) {
+	const [{ default: pdfMake }, { default: fonts }] = await Promise.all([
+		import('pdfmake/build/pdfmake'),
+		import('pdfmake/build/vfs_fonts'),
+	]);
 
-export async function exportPdf(event, invitations) {
-	await loadScript('./node_modules/pdfmake/build/pdfmake.min.js');
-	await loadScript('./node_modules/pdfmake/build/vfs_fonts.js');
-	const pdf = window.pdfMake.createPdf(report(event, invitations));
-	pdf.download('attendance-' + event.date + '.pdf');
+	pdfMake
+		.createPdf(report(event, invitations), undefined, undefined, fonts)
+		.download('attendance-' + event.date + '.pdf');
 }

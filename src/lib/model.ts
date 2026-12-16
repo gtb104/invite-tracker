@@ -1,10 +1,11 @@
+import type { Celebration, Details, RSVP, Invitation } from './types.ts';
 // Only copy the fields guests need, never host-only event metadata.
-export function invitationDetails(event) {
+export function invitationDetails(event: Celebration): Details {
 	const { name, milestone, date, start, end, venue, address, deadline, closesAt } = event;
 	return { name, milestone, date, start, end, venue, address, deadline, closesAt };
 }
 
-export function validateResponse(r) {
+export function validateResponse(r: RSVP) {
 	if (!['accepted', 'declined'].includes(r.status))
 		throw Error('Please choose whether you can attend.');
 	if (![r.adults, r.children].every((n) => Number.isInteger(n) && n >= 0 && n <= 10))
@@ -18,7 +19,7 @@ export function validateResponse(r) {
 	return r;
 }
 
-export function totals(invites) {
+export function totals(invites: RSVP[]) {
 	return invites.reduce(
 		(s, i) => {
 			s[i.status] = (s[i.status] || 0) + 1;
@@ -32,23 +33,30 @@ export function totals(invites) {
 	);
 }
 
-export function dateLabel(date, opts = { month: 'long', day: 'numeric', year: 'numeric' }) {
+export function dateLabel(
+	date: string,
+	opts: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' },
+) {
 	return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });
 }
 
-export function timeLabel(t) {
+export function timeLabel(t: string) {
 	const [h, m] = t.split(':').map(Number);
 	return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-export function invitationLink(eventId, token, base = location.href) {
+export function invitationLink(eventId: string, token: string, base = location.href) {
 	const u = new URL(base);
 	u.search = '';
 	u.hash = `invite/${encodeURIComponent(eventId)}/${encodeURIComponent(token)}`;
 	return u.href;
 }
 
-export function emailDraft(event, invite, base) {
+export function emailDraft(
+	event: Celebration,
+	invite: Pick<Invitation, 'id' | 'name'>,
+	base?: string,
+) {
 	return {
 		subject: `You’re invited: ${event.title}`,
 		body: `Hi ${invite.name},
@@ -68,19 +76,18 @@ We hope to celebrate with you!`,
 	};
 }
 
-
-export function ordinal(n) {
+export function ordinal(n: string | number) {
 	const x = Number(n);
-	return `${x}${x % 100 >= 11 && x % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[x % 10] || 'th'}`;
+	return `${x}${x % 100 >= 11 && x % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][x % 10] || 'th'}`;
 }
 
-export function zoneLabel(date) {
+export function zoneLabel(date: string) {
 	return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' })
 		.formatToParts(new Date(date + 'T17:00:00Z'))
-		.find((p) => p.type === 'timeZoneName').value;
+		.find((p) => p.type === 'timeZoneName')!.value;
 }
 
-export function deadlineInstant(date) {
+export function deadlineInstant(date: string) {
 	const next = new Date(date + 'T12:00:00Z');
 	next.setUTCDate(next.getUTCDate() + 1);
 	const day = next.toISOString().slice(0, 10);
@@ -89,7 +96,7 @@ export function deadlineInstant(date) {
 		timeZoneName: 'shortOffset',
 	})
 		.formatToParts(new Date(day + 'T05:00:00Z'))
-		.find((p) => p.type === 'timeZoneName').value;
+		.find((p) => p.type === 'timeZoneName')!.value;
 	return new Date(
 		day + `T${String(Math.abs(Number(offset.replace('GMT', '')))).padStart(2, '0')}:00:00Z`,
 	).toISOString();

@@ -23,19 +23,12 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm run check && npm test
-      - name: Prepare only public website files
-        run: |
-          mkdir _site
-          cp index.html styles.css app.js data.js model.js files.js firebase-config.js _site/
-          mkdir -p _site/node_modules/pdfmake/build _site/node_modules/papaparse
-          cp node_modules/pdfmake/build/{pdfmake.min.js,vfs_fonts.js} _site/node_modules/pdfmake/build/
-          cp node_modules/papaparse/papaparse.min.js _site/node_modules/papaparse/
-          touch _site/.nojekyll
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         id: upload
         with:
-          path: _site
+          path: dist
       - name: Deploy the uploaded Pages artifact by ID
         id: deployment
         uses: actions/github-script@v8

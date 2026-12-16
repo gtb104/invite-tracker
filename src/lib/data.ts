@@ -1,6 +1,10 @@
-import { firebaseConfig } from './firebase-config.js';
-import { invitationDetails, validateResponse } from './model.js';
-let db, auth, fs, au;
+import { initializeApp, FirebaseError } from 'firebase/app';
+import * as au from 'firebase/auth';
+import * as fs from 'firebase/firestore';
+import type { Celebration, RSVP, Invitation, Contact, ContactInput } from './types.ts';
+import { firebaseConfig } from './firebase-config.ts';
+import { invitationDetails, validateResponse } from './model.ts';
+let db: fs.Firestore, auth: au.Auth;
 
 export function token() {
 	return [...crypto.getRandomValues(new Uint8Array(24))]
@@ -10,27 +14,21 @@ export function token() {
 
 export async function init() {
 	if (!firebaseConfig?.projectId) throw Error('Firebase configuration is missing.');
-	[fs, au] = await Promise.all([
-		import('https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'),
-		import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js'),
-	]);
-	const { initializeApp } =
-		await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js');
 	const app = initializeApp(firebaseConfig);
 	db = fs.getFirestore(app);
 	auth = au.getAuth(app);
 	await auth.authStateReady();
 }
 
-export async function login(email, password) {
+export async function login(email: string, password: string) {
 	await au.signInWithEmailAndPassword(auth, email, password);
 }
 
-export async function resetPassword(email) {
+export async function resetPassword(email: string) {
 	try {
 		await au.sendPasswordResetEmail(auth, email);
 	} catch (error) {
-		if (error.code !== 'auth/user-not-found') throw error;
+		if (!(error instanceof FirebaseError) || error.code !== 'auth/user-not-found') throw error;
 	}
 }
 
@@ -43,23 +41,24 @@ export function user() {
 }
 
 export async function isHost() {
-	if (!user()) return false;
-	return (await fs.getDoc(fs.doc(db, 'hosts', user().uid))).exists();
+	const current = user();
+	if (!current) return false;
+	return (await fs.getDoc(fs.doc(db, 'hosts', current.uid))).exists();
 }
 
 export async function events() {
 	return (await fs.getDocsFromServer(fs.collection(db, 'events'))).docs.map((d) => ({
-		...d.data(),
+		...(d.data() as Celebration),
 		id: d.id,
 	}));
 }
 
-export async function event(id) {
+export async function event(id: string) {
 	const d = await fs.getDocFromServer(fs.doc(db, 'events', id));
-	return d.exists() ? { ...d.data(), id: d.id } : null;
+	return d.exists() ? { ...(d.data() as Celebration), id: d.id } : null;
 }
 
-export async function saveEvent(e) {
+export async function saveEvent(e: Omit<Celebration, 'closesAt'> & { closesAt: string }) {
 	await fs.setDoc(fs.doc(db, 'events', e.id), {
 		...e,
 		closesAt: fs.Timestamp.fromDate(new Date(e.closesAt)),
@@ -68,13 +67,13 @@ export async function saveEvent(e) {
 
 export async function contacts() {
 	return (await fs.getDocs(fs.collection(db, 'contacts'))).docs.map((d) => ({
-		...d.data(),
+		...(d.data() as Contact),
 		id: d.id,
 	}));
 }
 
 // Refresh guest copies on host access, including invitations created before private events.
-export async function invites(event) {
+export async function invites(event: Celebration) {
 	const details = invitationDetails(event);
 	const collection = fs.collection(db, 'events', event.id, 'invites');
 	const snapshot = await fs.getDocsFromServer(collection);
@@ -91,18 +90,23 @@ export async function invites(event) {
 		for (const doc of changed.slice(start, start + 400)) batch.update(doc.ref, { details });
 		await batch.commit();
 	}
-	return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+	return snapshot.docs.map((doc) => ({ ...(doc.data() as Invitation), id: doc.id }));
 }
 
-export async function invite(eid, id) {
+export async function invite(eid: string, id: string) {
 	const d = await fs.getDocFromServer(fs.doc(db, 'events', eid, 'invites', id));
-	return d.exists() ? { ...d.data(), id: d.id } : null;
+	return d.exists() ? { ...(d.data() as Invitation), id: d.id } : null;
 }
 
-export async function addFamily(event, name, email, existingId) {
+export async function addFamily(
+	event: Celebration,
+	name: string,
+	email: string,
+	existingId?: string,
+) {
 	const eid = event.id;
 	const cid = existingId || token();
-	const i = {
+	const i: Invitation = {
 		id: token(),
 		contactId: cid,
 		details: invitationDetails(event),
@@ -121,7 +125,7 @@ export async function addFamily(event, name, email, existingId) {
 	return i;
 }
 
-export async function respond(eid, id, r) {
+export async function respond(eid: string, id: string, r: RSVP) {
 	validateResponse(r);
 	await fs.updateDoc(fs.doc(db, 'events', eid, 'invites', id), {
 		...r,
@@ -129,19 +133,19 @@ export async function respond(eid, id, r) {
 	});
 }
 
-export async function markSent(eid, id, sent) {
+export async function markSent(eid: string, id: string, sent: boolean) {
 	await fs.updateDoc(fs.doc(db, 'events', eid, 'invites', id), { sent });
 }
 
-export async function removeInvitation(eventId, inviteId) {
+export async function removeInvitation(eventId: string, inviteId: string) {
 	return fs.deleteDoc(fs.doc(db, 'events', eventId, 'invites', inviteId));
 }
 
-export async function deleteContact(id) {
+export async function deleteContact(id: string) {
 	return fs.deleteDoc(fs.doc(db, 'contacts', id));
 }
 
-export async function updateContact(id, name, email) {
+export async function updateContact(id: string, name: string, email: string) {
 	// Invitations have a guest-readable greeting. Keep email in the private record.
 	const batch = fs.writeBatch(db);
 	batch.update(fs.doc(db, 'contacts', id), { name, email });
@@ -155,12 +159,12 @@ export async function updateContact(id, name, email) {
 	await batch.commit();
 }
 
-export async function responses(eventId) {
+export async function responses(eventId: string) {
 	const result = await fs.getDocsFromServer(fs.collection(db, 'events', eventId, 'invites'));
-	return result.docs.map((doc) => doc.data());
+	return result.docs.map((doc) => doc.data() as Invitation);
 }
 
-export async function importContacts(rows) {
+export async function importContacts(rows: ContactInput[]) {
 	const current = (await fs.getDocsFromServer(fs.collection(db, 'contacts'))).docs.map((doc) =>
 		doc.data(),
 	);
