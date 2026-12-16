@@ -127,7 +127,6 @@ function privatePage(invalid = false) {
 			<p>${invalid
 				? 'Please check your link or ask your host for another invitation.'
 				: 'Open the personal link in your email to view the event details and RSVP.'}</p>
-			${store.demo ? '<a href="#invite/sample-event/sample-invitation">Try a sample family RSVP</a>' : ''}
 		</section>
 	`;
 }
@@ -138,7 +137,7 @@ async function guest(eid, token) {
 	try {
 		if (token) {
 			i = await store.invite(eid, token);
-			e = store.demo && i ? await store.event(eid) : i?.details;
+			e = i?.details;
 		} else if (await store.isHost()) {
 			e = await store.event(eid);
 		}
@@ -291,11 +290,9 @@ async function guest(eid, token) {
 				});
 				calendarButton.hidden = declined;
 				$('#confirmation').hidden = false;
-				$('#confirmation').textContent = store.demo
-					? 'Demo response saved in this browser only.'
-					: declined
-						? 'Your response has been saved. Thank you for letting us know.'
-						: 'You’re on the guest list! We can’t wait to celebrate with you.';
+				$('#confirmation').textContent = declined
+					? 'Your response has been saved. Thank you for letting us know.'
+					: 'You’re on the guest list! We can’t wait to celebrate with you.';
 				b.textContent = 'Update RSVP';
 				$('#confirmation').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 			} catch (err) {
@@ -325,14 +322,6 @@ function draftDialog(e, i, contact) {
 			<button class="text-button" id="close-dialog">Close</button>
 		</div>
 		<p>To: ${esc(contact?.email || 'No email saved')}</p>
-		${store.demo
-			? /* HTML */ `
-					<p class="notice">
-						Demo links work only with data in this browser. Connect Firebase before sending real
-						invitations.
-					</p>
-				`
-			: ''}
 		<label>
 			Subject
 			<input id="draft-subject" readonly value="${esc(d.subject)}" />
@@ -452,10 +441,10 @@ async function host() {
 			<section class="panel narrow">
 				<h1>Create your first celebration</h1>
 				<p>Add the details your guests will see on their invitations.</p>
-				<button id="seed" class="button">New celebration</button>
+				<button id="new-event" class="button">New celebration</button>
 			</section>
 		`;
-		$('#seed').onclick = eventDialog;
+		$('#new-event').onclick = eventDialog;
 		return;
 	}
 	selectedEvent = e.id;
@@ -476,7 +465,7 @@ async function host() {
 						Manage contacts
 					</button>
 					<button id="refresh" class="secondary">Refresh responses</button>
-					${!store.demo ? '<button id="signout" class="text-button">Sign out</button>' : ''}
+					<button id="signout" class="text-button">Sign out</button>
 				</div>
 			</div>
 			<div class="event-switch">
@@ -709,11 +698,10 @@ async function host() {
 		host().catch((e) => toast(errorMessage(e)));
 	};
 	$('#new-event').onclick = () => eventDialog();
-	if ($('#signout'))
-		$('#signout').onclick = async () => {
-			await store.logout();
-			await host();
-		};
+	$('#signout').onclick = async () => {
+		await store.logout();
+		await host();
+	};
 	$('#family-form').onsubmit = (ev) => {
 		ev.preventDefault();
 		const f = ev.target;
@@ -839,8 +827,6 @@ async function route() {
 		if (!h) return privatePage();
 		const invitation = /^invite\/([a-zA-Z0-9_-]+)\/([a-f0-9]{48})$/.exec(h);
 		if (invitation) return await guest(invitation[1], invitation[2]);
-		if (store.demo && h === 'invite/sample-event/sample-invitation')
-			return await guest('sample-event', 'sample-invitation');
 		const preview = /^event\/([a-zA-Z0-9_-]+)$/.exec(h);
 		if (preview) return await guest(preview[1]);
 		privatePage(true);

@@ -97,7 +97,7 @@ All three file operations run in the browser.
 | --- | --- |
 | [index.html](index.html) and [styles.css](styles.css) | Page shell, responsive layouts, and cake animation. |
 | [app.js](app.js) | Hash routing, invitation artwork, forms, dashboard, and dialogs. |
-| [data.js](data.js) | Firebase sign-in, Firestore reads and writes, invitation synchronization, and demo storage. |
+| [data.js](data.js) | Firebase sign-in, Firestore reads and writes, and invitation synchronization. |
 | [model.js](model.js) | Guest-facing fields, RSVP validation, totals, email wording, links, and Eastern time calculations. |
 | [files.js](files.js) | CSV parsing with Papa Parse, PDF layout with pdfmake, and calendar generation. |
 | [firestore.rules](firestore.rules) | Database permissions and server-side RSVP validation. Keep limits aligned with the form and model. |
@@ -109,10 +109,10 @@ Use Node 24 to match GitHub Actions. Run `npm ci --ignore-scripts` after checkou
 change, then `npm run dev`. [server.mjs](server.mjs) serves the site at
 [127.0.0.1:5173](http://127.0.0.1:5173/). Run `npm run check` and `npm test` before pushing.
 
-**Localhost uses the live Firebase project by default.** For isolated testing, set
-`firebaseConfig` to `null` in a local copy of [firebase-config.js](firebase-config.js).
-Demo mode uses sample data and browser local storage. Restore the configuration before
-committing. Keep real guest lists, invitation links, and party details out of the public repository.
+**Localhost uses the same Firebase project as the live site.** Changes made through the
+local dashboard or RSVP form affect live records. For isolated checks, run `npm test`.
+The [fictional event](tests/fixtures.mjs) stays in the test suite and is excluded from Pages.
+Keep real guest lists, invitation links, and party details out of the public repository.
 
 The website and database rules have separate release paths.
 

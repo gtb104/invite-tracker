@@ -6,10 +6,10 @@ import {
 	invitationDetails,
 	invitationLink,
 	ordinal,
-	sampleEvent,
 	totals,
 	validateResponse,
 } from '../model.js';
+import { sampleEvent } from './fixtures.mjs';
 
 test('RSVP requires a real headcount and bounded integer counts', () => {
 	for (const counts of [

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import Papa from 'papaparse';
 import { calendar, parseContacts, report } from '../files.js';
-import { sampleEvent } from '../model.js';
+import { sampleEvent } from './fixtures.mjs';
 
 test('CSV handles quoted fields and skips invalid and duplicate emails', () => {
 	const csv =
